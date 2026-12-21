@@ -1,1 +1,37 @@
-.
+function saveMyVoiceId(){
+  let id=$('myVoiceIdInput').value.trim();
+  if(!id){ $('myVoiceMsg').innerText='ID-ны жазыңыз!'; return; }
+  localStorage.setItem('aua_my_voice_id', id);
+  clipCache={}; // Ескі дауысты өшіреміз
+  $('myVoiceMsg').innerText='✅ Сақталды! Енді сіздің дауысыңыз сөйлейді: '+id;
+}
+
+async function getClip(text){
+  if(!localStorage.getItem('aua_premium')) throw new Error('Код керек!');
+  text=text.replace(/[\u{1F000}-\u{1FAFF}]/gu,' ').trim();
+  if(clipCache[text]) return clipCache[text];
+  initAudio();
+
+  let myId=localStorage.getItem('aua_my_voice_id')||'';
+  // 🎙️ Егер өз дауысыңның ID-сы бар болса - Giggy + сенің дауысың!
+  if(myId){
+    let res=await fetch(TTS_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text,lang:'kk-KZ',voice:myId,voice_id:myId})});
+    let ab=await res.arrayBuffer();
+    let buf=await AC.decodeAudioData(ab.slice(0));
+    clipCache[text]=buf; return buf;
+  }
+  // 🎙️ ID жоқ болса - Қазіргі таза қазақ дауысы (Google)
+  let parts=text.match(/.{1,180}(\s|$)/g) || [text];
+  let buffers=[];
+  for(let p of parts){
+    let url='https://translate.google.com/translate_tts?ie=UTF-8&q='+encodeURIComponent(p)+'&tl=kk&client=tw-ob';
+    let res=await fetch(url);
+    let ab=await res.arrayBuffer();
+    let buf=await AC.decodeAudioData(ab.slice(0));
+    buffers.push(buf);
+  }
+  let totalLen=buffers.reduce((a,b)=>a+b.length,0);
+  let out=AC.createBuffer(1,totalLen,22050);
+  let off=0; buffers.forEach(b=>{ out.copyToChannel(b.getChannelData(0),0,off); off+=b.length; });
+  clipCache[text]=out; return out;
+}
