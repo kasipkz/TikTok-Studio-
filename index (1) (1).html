@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="kk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TikTok Студия</title>
+<meta name="claude:search" content="TikTok бейнелерін дайындайтын қазақша студия: идея табу, сценарий жазу, мәтіндік бейне жасау, тексеріп мақұлдау және нәтижені талдау.">
+<style>
+:root{--bg:#eef1f4;--c:#fff;--t:#15202b;--m:#5b6875;--a:#c4124b;--l:#d5dbe1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10171e;--c:#1a242e;--t:#eef3f7;--m:#9aa8b5;--a:#ff5c8a;--l:#2e3b47;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10171e;--c:#1a242e;--t:#eef3f7;--m:#9aa8b5;--a:#ff5c8a;--l:#2e3b47;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}h1{font-size:22px;margin:0 0 12px}
+nav{display:flex;gap:4px;margin-bottom:14px}nav button{flex:1;padding:8px 2px;font-size:13px}
+button,input,textarea,a.b{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:8px;padding:10px}
+button.p,nav button.on{background:var(--a);border-color:var(--a);color:var(--c);font-weight:600}
+button:disabled{opacity:.45}input,textarea{width:100%;margin:4px 0 10px}section{display:none}section.on{display:block}
+pre{white-space:pre-wrap;font:inherit;background:var(--c);border-radius:8px;padding:12px}pre:empty{display:none}
+canvas,video{width:220px;max-width:100%;display:block;margin:10px auto;border-radius:12px}
+.r{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}a.b{text-decoration:none;display:inline-block}p{color:var(--m)}
+</style></head><body><main>
+<h1>TikTok Студия</h1>
+<nav></nav>
+
+
+<section>
+<label>Тақырыбыңыз<input id="niche" placeholder="мысалы: кофехана, той шақыру, такси"></label>
+<button class="p" id="bIdea">5 идея табу</button>
+<pre id="ideas"></pre>
+</section>
+
+<section>
+<label>Таңдаған идея<textarea id="idea" rows="3" placeholder="Ұнаған идеяны көшіріп қойыңыз"></textarea></label>
+<button class="p" id="bScript">Сценарий жазу</button>
+<pre id="plan"></pre>
+</section>
+
+<section>
+<label>Экрандағы мәтін (әр жол — бір кадр, 3 секунд)<textarea id="lines" rows="6"></textarea></label>
+<label>Фон суреттері (міндетті емес)<input id="pics" type="file" accept="image/*" multiple></label>
+<button class="p" id="bMake">Бейне жасау</button>
+<canvas id="cv" width="720" height="1280"></canvas>
+<p id="mk">Бейне дыбыссыз жасалады. Музыканы TikTok ішінде қосыңыз.</p>
+</section>
+
+<section>
+<video id="prev" controls playsinline></video>
+<label>Сипаттама мен хэштегтер<textarea id="cap" rows="4"></textarea></label>
+<button id="bCheck">Тексеру</button>
+<pre id="check"></pre>
+<div class="r"><button class="p" id="bOk" disabled>Қабылдаймын</button></div>
+<div class="r" id="after" hidden><button id="bSave">Бейнені жүктеп алу</button><button id="bCopy">Сипаттаманы көшіру</button><a class="b" href="https://www.tiktok.com/upload" target="_blank" rel="noopener">TikTok-қа жүктеу</a></div>
+<p id="rv">Алдымен бейне жасаңыз.</p>
+</section>
+
+<section>
+<p>TikTok аналитикасындағы сандарды енгізіңіз.</p>
+<input id="name" placeholder="Бейне атауы">
+<input id="v" type="number" inputmode="numeric" placeholder="Қаралым">
+<input id="lk" type="number" inputmode="numeric" placeholder="Лайк">
+<input id="cm" type="number" inputmode="numeric" placeholder="Пікір">
+<input id="sh" type="number" inputmode="numeric" placeholder="Бөлісу">
+<button class="p" id="bStat">Сақтап, талдау</button>
+<pre id="hist"></pre><pre id="report"></pre>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const tabs=['Идея','Сценарий','Бейне','Тексеру','Нәтиже'],secs=[...document.querySelectorAll('section')],nav=document.querySelector('nav');
+function go(i){secs.forEach((s,j)=>s.classList.toggle('on',i==j));[...nav.children].forEach((b,j)=>b.classList.toggle('on',i==j))}
+tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>go(i);nav.append(b)});go(0);
+
+function ask(btn,out,prompt){
+  const o=$(out);let box=$(out+'_box');
+  if(!box){box=document.createElement('div');box.id=out+'_box';o.before(box)}
+  const q='Тек қазақ тілінде, қарапайым мәтінмен (markdown жоқ), қысқа жауап бер.\n'+prompt;
+  box.innerHTML='<p>1. Сұранысты көшіріңіз. 2. Claude-қа қойып жіберіңіз. 3. Жауабын көшіріп, төменге қойыңыз.</p><textarea rows="3" readonly></textarea><div class="r"><button>Сұранысты көшіру</button><a class="b" href="https://claude.ai/new" target="_blank" rel="noopener">Claude-ты ашу</a></div><textarea rows="5" placeholder="Claude жауабын осында қойыңыз"></textarea><button class="p">Жауапты қабылдау</button>';
+  const [src,ans]=box.querySelectorAll('textarea'),[copy,ok]=box.querySelectorAll('button');
+  src.value=q;o.textContent='';
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(q);copy.textContent='Көшірілді'}catch(e){src.select();copy.textContent='Мәтінді қолмен көшіріңіз'}};
+  return new Promise(res=>{ok.onclick=()=>{const t=ans.value.replace(/\*\*|^#+ /gm,'').trim();if(!t)return ans.focus();o.textContent=t;box.innerHTML='';res(t)}});
+}
+$('bIdea').onclick=()=>{const n=$('niche').value.trim();if(!n)return $('niche').focus();
+  ask($('bIdea'),'ideas','TikTok үшін "'+n+'" тақырыбында 5 бейне идеясын бер. Әрқайсысына: алғашқы 3 секундтағы ілмек және неге қаралатыны.')};
+$('bScript').onclick=async()=>{const i=$('idea').value.trim();if(!i)return $('idea').focus();
+  const t=await ask($('bScript'),'plan','Идея: '+i+'\n15-20 секундтық TikTok сценарийін жаз. Түсіру кеңесін бер. Соңында "МӘТІН:" деген жолдан кейін 5 қысқа экран мәтінін әр жолға біреуден жаз. Одан кейін "СИПАТТАМА:" деген жолдан кейін сипаттама мен хэштегтер жаз.');
+  if(!t)return;const m=t.split('МӘТІН:')[1];if(!m)return;const[a,c]=m.split('СИПАТТАМА:');$('lines').value=a.trim();if(c)$('cap').value=c.trim()};
+
+const cv=$('cv'),x=cv.getContext('2d');let blob=null,ext='webm';
+function frame(text,img,p){
+  x.fillStyle='#15202b';x.fillRect(0,0,720,1280);
+  if(img){const s=Math.max(720/img.width,1280/img.height)*(1+p*.08),w=img.width*s,h=img.height*s;x.drawImage(img,(720-w)/2,(1280-h)/2,w,h);x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,720,1280)}
+  x.fillStyle='#fff';x.font='bold 60px system-ui,sans-serif';x.textAlign='center';
+  const rows=[''];text.split(' ').forEach(w=>{const i=rows.length-1,t=(rows[i]+' '+w).trim();if(x.measureText(t).width>600&&rows[i])rows.push(w);else rows[i]=t});
+  rows.forEach((r,i)=>x.fillText(r,360,600+(i-(rows.length-1)/2)*78+(1-Math.min(p*6,1))*30,640));
+}
+frame('Мәтініңіз осында шығады',null,1);
+$('bMake').onclick=async()=>{
+  const L=$('lines').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!L.length)return $('lines').focus();
+  if(!window.MediaRecorder||!cv.captureStream){$('mk').textContent='Бұл браузер бейне жаза алмайды. Chrome немесе Safari арқылы ашыңыз.';return}
+  $('bMake').disabled=true;$('mk').textContent='Бейне жазылып жатыр, бетті жаппаңыз…';
+  try{
+    const imgs=await Promise.all([...$('pics').files].map(f=>createImageBitmap(f)));
+    const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    const rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type}:{}),parts=[];
+    rec.ondataavailable=e=>parts.push(e.data);
+    const done=new Promise(r=>rec.onstop=r);
+    frame(L[0],imgs[0],0);rec.start();const t0=performance.now();
+    await new Promise(r=>{const tick=()=>{const s=(performance.now()-t0)/3000,i=Math.floor(s);if(i>=L.length)return r();frame(L[i],imgs[i%imgs.length],s-i);requestAnimationFrame(tick)};tick()});
+    rec.stop();await done;
+    ext=(rec.mimeType||'').includes('mp4')?'mp4':'webm';
+    blob=new Blob(parts,{type:'video/'+ext});$('prev').src=URL.createObjectURL(blob);
+    $('after').hidden=true;$('bOk').disabled=false;$('rv').textContent='Бейнені көріп шығып, мақұлдаңыз.';
+    $('mk').textContent='Бейне дайын.';go(3);
+  }catch(e){$('mk').textContent='Бейне жасалмады. Басқа сурет таңдап немесе Chrome арқылы қайталаңыз.'}
+  $('bMake').disabled=false;
+};
+$('bCheck').onclick=()=>ask($('bCheck'),'check','Сен бейнені көрмейсің, тек мәтінін тексер: емле, ілмектің күші, TikTok ережесіне қайшы тұстар. Нақты түзетулер бер.\nКадрлар:\n'+$('lines').value+'\nСипаттама:\n'+$('cap').value);
+$('bOk').onclick=()=>{$('after').hidden=false;$('rv').textContent='Мақұлданды. Бейнені жүктеп алып, TikTok-қа салыңыз.'};
+$('bSave').onclick=()=>{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='tiktok-video.'+ext;document.body.append(l);l.click();l.remove()};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('cap').value);$('rv').textContent='Сипаттама көшірілді.'}catch(e){$('cap').select();$('rv').textContent='Мәтінді қолмен көшіріңіз.'}};
+
+let H=[];try{H=JSON.parse(localStorage.getItem('tt_stats'))||[]}catch(e){}
+const show=()=>$('hist').textContent=H.map(h=>`${h.n}: ${h.v} қаралым, ${h.l} лайк, ${h.c} пікір, ${h.s} бөлісу`).join('\n');show();
+$('bStat').onclick=()=>{if(!$('name').value.trim()||!$('v').value)return $('name').focus();
+  H.push({n:$('name').value.trim(),v:+$('v').value,l:+$('lk').value,c:+$('cm').value,s:+$('sh').value});H=H.slice(-20);
+  try{localStorage.setItem('tt_stats',JSON.stringify(H))}catch(e){}
+  show();ask($('bStat'),'report','Менің TikTok нәтижелерім: '+JSON.stringify(H)+' (n атауы, v қаралым, l лайк, c пікір, s бөлісу). Соңғы бейнені алдыңғылармен салыстырып, 3 нақты кеңес бер.')};
+</script></body></html>
